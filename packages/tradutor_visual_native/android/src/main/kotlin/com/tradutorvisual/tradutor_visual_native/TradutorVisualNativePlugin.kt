@@ -1,7 +1,7 @@
 package com.tradutorvisual.tradutor_visual_native
 
 import android.content.Context
-import androidx.camera.core.CameraSelector
+import androidx.camera.view.PreviewView
 import androidx.lifecycle.LifecycleOwner
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -19,6 +19,7 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
     private lateinit var contexto: Context
     private lateinit var analisador: AnalisadorDeTexto
     private lateinit var camera: CameraController
+    private lateinit var fabricaDePreview: CameraPreviewFactory
     private val emissor = EmissorDeFrames()
     private val permissao = PermissaoCameraHandler()
     private var activityBinding: ActivityPluginBinding? = null
@@ -26,17 +27,13 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         contexto = binding.applicationContext
         analisador = AnalisadorDeTexto(emissor::emitir)
-        camera = CameraController(
-            contexto,
-            analisador,
-            CameraSelector.DEFAULT_BACK_CAMERA,
-            emissor::erro,
-        )
+        camera = CameraController(contexto, analisador, emissor::erro)
+        fabricaDePreview = CameraPreviewFactory(camera)
         PlataformaHostApi.setUp(binding.binaryMessenger, this)
         FramesStreamHandler.register(binding.binaryMessenger, emissor)
         binding.platformViewRegistry.registerViewFactory(
             CameraPreviewFactory.VIEW_TYPE,
-            CameraPreviewFactory(camera),
+            fabricaDePreview,
         )
     }
 
@@ -76,6 +73,15 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
 
     override fun retomarAnalise() {
         analisador.pausado = false
+    }
+
+    override fun usarLenteFrontal(frontal: Boolean) = camera.usarLenteFrontal(frontal)
+
+    override fun usarModoDeEscala(modo: ModoDeEscalaMsg) {
+        fabricaDePreview.scaleType = when (modo) {
+            ModoDeEscalaMsg.PREENCHER_CENTRO -> PreviewView.ScaleType.FILL_CENTER
+            ModoDeEscalaMsg.AJUSTAR_CENTRO -> PreviewView.ScaleType.FIT_CENTER
+        }
     }
 }
 

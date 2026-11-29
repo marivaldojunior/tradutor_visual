@@ -19,12 +19,12 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 2 · Fase 1', style: tema.textTheme.titleMedium),
+          Text('App 2 · Fase 2', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'OCR ao vivo: blocos de texto do OCR latino desenhados sobre o '
-            'preview. Próximo passo: Fase 2 (coordenadas em paisagem e na '
-            'câmera frontal).',
+            'OCR ao vivo com as coordenadas certas em retrato, paisagem e na '
+            'câmera frontal. No flavor dev, o modo de depuração desenha a '
+            'grade e os cantos da imagem analisada.',
           ),
           const SizedBox(height: 16),
           Card(

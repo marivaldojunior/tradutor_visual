@@ -100,6 +100,9 @@ int _deepHash(Object? value) {
 /// Estado da permissão de câmera.
 enum StatusPermissaoMsg { concedida, negada, negadaPermanentemente }
 
+/// `scaleType` do `PreviewView`: `FILL_CENTER` ou `FIT_CENTER`.
+enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
+
 /// Retângulo em pixels da imagem analisada, já na orientação "em pé"
 /// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
@@ -207,26 +210,53 @@ class BlocoDeTextoMsg {
   }
 }
 
-/// Resultado do OCR de um frame. A largura e a altura são da imagem "em pé",
-/// para o Dart converter as caixas para a tela.
+/// Resultado do OCR de um frame, com os fatos crus da câmera. O Dart faz
+/// toda a conta de coordenadas com estes dados.
 class FrameDeTextoMsg {
   FrameDeTextoMsg({
-    required this.larguraImagem,
-    required this.alturaImagem,
+    required this.larguraBruta,
+    required this.alturaBruta,
+    required this.rotacaoGraus,
+    required this.lenteFrontal,
+    this.larguraPreview,
+    this.alturaPreview,
     required this.blocos,
     required this.timestampMs,
   });
 
-  int larguraImagem;
+  /// Tamanho do buffer como o sensor entrega (`ImageProxy.width/height`),
+  /// sem rotação.
+  int larguraBruta;
 
-  int alturaImagem;
+  int alturaBruta;
+
+  /// `ImageInfo.rotationDegrees`: 0, 90, 180 ou 270, no sentido horário.
+  int rotacaoGraus;
+
+  /// A lente do vínculo que capturou este frame.
+  bool lenteFrontal;
+
+  /// Resolução do stream do Preview, no referencial do sensor. É nula até o
+  /// CameraX terminar o vínculo.
+  int? larguraPreview;
+
+  int? alturaPreview;
 
   List<BlocoDeTextoMsg> blocos;
 
   int timestampMs;
 
   List<Object?> _toList() {
-    return <Object?>[larguraImagem, alturaImagem, blocos, timestampMs];
+    return <Object?>[
+      larguraBruta,
+      alturaBruta,
+      rotacaoGraus,
+      lenteFrontal,
+      larguraPreview,
+      alturaPreview,
+      blocos,
+      timestampMs,
+    ];
   }
 
   Object encode() {
@@ -236,10 +266,14 @@ class FrameDeTextoMsg {
   static FrameDeTextoMsg decode(Object result) {
     result as List<Object?>;
     return FrameDeTextoMsg(
-      larguraImagem: result[0]! as int,
-      alturaImagem: result[1]! as int,
-      blocos: (result[2]! as List<Object?>).cast<BlocoDeTextoMsg>(),
-      timestampMs: result[3]! as int,
+      larguraBruta: result[0]! as int,
+      alturaBruta: result[1]! as int,
+      rotacaoGraus: result[2]! as int,
+      lenteFrontal: result[3]! as bool,
+      larguraPreview: result[4] as int?,
+      alturaPreview: result[5] as int?,
+      blocos: (result[6]! as List<Object?>).cast<BlocoDeTextoMsg>(),
+      timestampMs: result[7]! as int,
     );
   }
 
@@ -252,8 +286,12 @@ class FrameDeTextoMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(larguraImagem, other.larguraImagem) &&
-        _deepEquals(alturaImagem, other.alturaImagem) &&
+    return _deepEquals(larguraBruta, other.larguraBruta) &&
+        _deepEquals(alturaBruta, other.alturaBruta) &&
+        _deepEquals(rotacaoGraus, other.rotacaoGraus) &&
+        _deepEquals(lenteFrontal, other.lenteFrontal) &&
+        _deepEquals(larguraPreview, other.larguraPreview) &&
+        _deepEquals(alturaPreview, other.alturaPreview) &&
         _deepEquals(blocos, other.blocos) &&
         _deepEquals(timestampMs, other.timestampMs);
   }
@@ -264,7 +302,7 @@ class FrameDeTextoMsg {
 
   @override
   String toString() {
-    return 'FrameDeTextoMsg(larguraImagem: $larguraImagem, alturaImagem: $alturaImagem, blocos: $blocos, timestampMs: $timestampMs)';
+    return 'FrameDeTextoMsg(larguraBruta: $larguraBruta, alturaBruta: $alturaBruta, rotacaoGraus: $rotacaoGraus, lenteFrontal: $lenteFrontal, larguraPreview: $larguraPreview, alturaPreview: $alturaPreview, blocos: $blocos, timestampMs: $timestampMs)';
   }
 }
 
@@ -278,14 +316,17 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is StatusPermissaoMsg) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is RetanguloMsg) {
+    } else if (value is ModoDeEscalaMsg) {
       buffer.putUint8(130);
-      writeValue(buffer, value.encode());
-    } else if (value is BlocoDeTextoMsg) {
+      writeValue(buffer, value.index);
+    } else if (value is RetanguloMsg) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is FrameDeTextoMsg) {
+    } else if (value is BlocoDeTextoMsg) {
       buffer.putUint8(132);
+      writeValue(buffer, value.encode());
+    } else if (value is FrameDeTextoMsg) {
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -299,10 +340,13 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : StatusPermissaoMsg.values[value];
       case 130:
-        return RetanguloMsg.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : ModoDeEscalaMsg.values[value];
       case 131:
-        return BlocoDeTextoMsg.decode(readValue(buffer)!);
+        return RetanguloMsg.decode(readValue(buffer)!);
       case 132:
+        return BlocoDeTextoMsg.decode(readValue(buffer)!);
+      case 133:
         return FrameDeTextoMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -398,6 +442,48 @@ class PlataformaHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Escolhe a lente. Com o preview na tela, o Kotlin abre a câmera de novo.
+  Future<void> usarLenteFrontal(bool frontal) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.usarLenteFrontal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[frontal],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Muda o `scaleType` do preview atual e dos próximos.
+  Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.usarModoDeEscala$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[modo],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

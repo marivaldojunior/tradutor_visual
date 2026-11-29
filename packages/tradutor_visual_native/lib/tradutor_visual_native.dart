@@ -4,5 +4,10 @@ library;
 
 export 'src/camera_preview_nativa.dart';
 export 'src/plataforma_api.g.dart'
-    show BlocoDeTextoMsg, FrameDeTextoMsg, RetanguloMsg, StatusPermissaoMsg;
+    show
+        BlocoDeTextoMsg,
+        FrameDeTextoMsg,
+        ModoDeEscalaMsg,
+        RetanguloMsg,
+        StatusPermissaoMsg;
 export 'src/plataforma_nativa.dart';

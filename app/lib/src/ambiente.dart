@@ -5,10 +5,22 @@ import 'package:flutter/services.dart';
 /// O Flutter publica o flavor na constante [appFlavor]. Sem flavor (testes,
 /// por exemplo), o ambiente é [dev].
 enum Ambiente {
-  dev(nomeDoApp: 'Tradutor DEV', mostrarFaixa: true),
-  prod(nomeDoApp: 'Tradutor visual', mostrarFaixa: false);
+  dev(
+    nomeDoApp: 'Tradutor DEV',
+    mostrarFaixa: true,
+    ferramentasDeDepuracao: true,
+  ),
+  prod(
+    nomeDoApp: 'Tradutor visual',
+    mostrarFaixa: false,
+    ferramentasDeDepuracao: false,
+  );
 
-  const Ambiente({required this.nomeDoApp, required this.mostrarFaixa});
+  const Ambiente({
+    required this.nomeDoApp,
+    required this.mostrarFaixa,
+    required this.ferramentasDeDepuracao,
+  });
 
   /// Ambiente do build atual.
   static Ambiente get atual => deFlavor(appFlavor);
@@ -24,4 +36,9 @@ enum Ambiente {
 
   /// Mostra a faixa "DEV" no canto da tela.
   final bool mostrarFaixa;
+
+  /// Mostra o botão do modo de depuração do overlay (grade, cantos e
+  /// números da câmera). O ADR 0001 deixa as ferramentas de depuração só
+  /// no flavor `dev`.
+  final bool ferramentasDeDepuracao;
 }

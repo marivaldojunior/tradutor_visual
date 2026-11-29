@@ -16,4 +16,9 @@ void main() {
     expect(Ambiente.dev.mostrarFaixa, isTrue);
     expect(Ambiente.prod.mostrarFaixa, isFalse);
   });
+
+  test('só o dev tem as ferramentas de depuração', () {
+    expect(Ambiente.dev.ferramentasDeDepuracao, isTrue);
+    expect(Ambiente.prod.ferramentasDeDepuracao, isFalse);
+  });
 }

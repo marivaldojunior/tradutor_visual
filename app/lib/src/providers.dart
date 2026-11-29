@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradutor_visual_core/tradutor_visual_core.dart';
 
 import 'ambiente.dart';
+import 'infra/controle_da_camera_nativo.dart';
 import 'infra/fonte_de_frames_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
 
@@ -27,4 +28,10 @@ final fonteDeFramesProvider = Provider<FonteDeFramesDeTexto>(
 /// a tela desenha sempre o frame atual e descarta os antigos.
 final frameDeTextoProvider = StreamProvider<FrameDeTexto>(
   (ref) => ref.watch(fonteDeFramesProvider).frames,
+);
+
+/// Comandos para a câmera nativa (lente e modo do preview). Nos testes, use o
+/// `ControleDaCameraFake`.
+final controleDaCameraProvider = Provider<ControleDaCamera>(
+  (ref) => ControleDaCameraNativo(),
 );
