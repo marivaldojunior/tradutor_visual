@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradutor_visual_core/tradutor_visual_core.dart';
 
 import '../../providers.dart';
+import '../ocr/ocr_ao_vivo_page.dart';
 
-/// Tela inicial da Fase 0: mostra o próximo passo e prova que a ponte com o
-/// Kotlin funciona (consulta e pedido da permissão de câmera).
+/// Tela inicial: pede a permissão de câmera e abre o OCR ao vivo.
 class InicioPage extends ConsumerWidget {
   const InicioPage({super.key});
 
@@ -19,10 +19,12 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 2 · Fase 0', style: tema.textTheme.titleMedium),
+          Text('App 2 · Fase 1', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'Fase 1 — OCR ao vivo: blocos de texto do OCR latino desenhados sobre o preview.',
+            'OCR ao vivo: blocos de texto do OCR latino desenhados sobre o '
+            'preview. Próximo passo: Fase 2 (coordenadas em paisagem e na '
+            'câmera frontal).',
           ),
           const SizedBox(height: 16),
           Card(
@@ -46,6 +48,20 @@ class InicioPage extends ConsumerWidget {
                     )
                   : null,
             ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            // A câmera só abre com a permissão concedida: sem permissão, o
+            // CameraX falha ao vincular e o preview fica preto.
+            onPressed: permissao.value == PermissaoCamera.concedida
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OcrAoVivoPage(),
+                    ),
+                  )
+                : null,
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: const Text('Abrir OCR ao vivo'),
           ),
         ],
       ),

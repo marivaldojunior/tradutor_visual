@@ -2,9 +2,9 @@
 
 App 2 do plano de estudos de Flutter com visão computacional e IA. O usuário aponta a câmera para um cardápio ou uma placa, e o app desenha a tradução em cima do texto original. O ponto principal de estudo é a conversão de coordenadas entre a imagem analisada e a tela.
 
-**Fase atual:** Fase 0 — estrutura do monorepo, flavors, CI e a ponte mínima com o Kotlin (consulta da permissão de câmera).
+**Fase atual:** Fase 1 — OCR ao vivo: blocos de texto do OCR latino desenhados sobre o preview, com a conversão de coordenadas (FILL_CENTER) no Dart.
 
-**Próximo passo:** Fase 1 — OCR ao vivo: blocos de texto do OCR latino desenhados sobre o preview.
+**Próximo passo:** Fase 2 — Coordenadas: rotação, escala e crop corretos em retrato, paisagem e câmera frontal.
 
 Módulos do `scanner-vc-ia-rfid` estudados neste app: `vision-ocr-*`, `ai-language`.
 
@@ -72,7 +72,7 @@ O release ainda assina com a chave de debug. Configure uma chave de release ante
 ## Roadmap
 
 - [x] **Fase 0 — Estrutura:** monorepo, flavors, CI e ponte mínima com o Kotlin.
-- [ ] **Fase 1 — OCR ao vivo:** blocos de texto do OCR latino desenhados como retângulos sobre o preview.
+- [x] **Fase 1 — OCR ao vivo:** blocos de texto do OCR latino desenhados como retângulos sobre o preview.
 - [ ] **Fase 2 — Coordenadas:** rotação, escala e crop corretos em retrato, paisagem e câmera frontal.
 - [ ] **Fase 3 — Tradução:** identificação de idioma, tradução e texto traduzido no lugar do original.
 - [ ] **Fase 4 — Multi-script:** escolha automática do reconhecedor (latino ou CJK) pelo idioma detectado.

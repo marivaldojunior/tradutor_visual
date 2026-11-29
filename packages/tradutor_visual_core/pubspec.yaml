@@ -1,6 +1,6 @@
 name: tradutor_visual_core
 description: Domínio do App 2 — Tradutor visual em tempo real. Dart puro, sem Flutter.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 resolution: workspace
 
