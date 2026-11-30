@@ -81,6 +81,12 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Fase 4: os reconhecedores CJK, com o modelo dentro do APK. Eles também
+    // leem o alfabeto latino. A versão é a mesma do latino: as 4 bibliotecas
+    // dividem o `text-recognition-bundled-common`.
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // Fase 3. O modelo do Language ID vem dentro do APK. Os modelos de
     // tradução (cerca de 30 MB cada) não: o app baixa sob demanda.
     // Mesmas versões do scanner-vc-ia-rfid (módulo ai-language).

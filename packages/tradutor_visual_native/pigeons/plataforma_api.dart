@@ -20,6 +20,9 @@ enum StatusPermissaoMsg { concedida, negada, negadaPermanentemente }
 /// `scaleType` do `PreviewView`: `FILL_CENTER` ou `FIT_CENTER`.
 enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
 
+/// O modelo do OCR (Fase 4). Cada valor é um reconhecedor do ML Kit.
+enum EscritaMsg { latina, chinesa, japonesa, coreana }
+
 /// Retângulo em pixels da imagem analisada, já na orientação "em pé"
 /// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
@@ -55,6 +58,7 @@ class FrameDeTextoMsg {
     required this.alturaPreview,
     required this.blocos,
     required this.timestampMs,
+    required this.escrita,
   });
 
   /// Tamanho do buffer como o sensor entrega (`ImageProxy.width/height`),
@@ -75,6 +79,10 @@ class FrameDeTextoMsg {
 
   List<BlocoDeTextoMsg> blocos;
   int timestampMs;
+
+  /// O modelo que leu este frame. Durante uma sondagem, ele é diferente da
+  /// escrita da tela.
+  EscritaMsg escrita;
 }
 
 /// Métodos que o Dart chama no Kotlin. Cada fase adiciona métodos aqui.
@@ -95,6 +103,10 @@ abstract class PlataformaHostApi {
 
   /// Muda o `scaleType` do preview atual e dos próximos.
   void usarModoDeEscala(ModoDeEscalaMsg modo);
+
+  /// Escolhe o modelo do OCR para os próximos frames (Fase 4). O Kotlin cria
+  /// o reconhecedor na primeira vez e guarda para as próximas.
+  void usarEscrita(EscritaMsg escrita);
 
   /// Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
   /// "congelar". É nulo quando o preview ainda não tem imagem.

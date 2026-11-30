@@ -1,3 +1,4 @@
+import '../escrita/seletor_de_escrita.dart';
 import 'servico_de_traducao.dart';
 
 final _letra = RegExp(r'\p{L}', unicode: true);
@@ -35,8 +36,17 @@ final class DecisorDeIdioma {
 
   /// `true` se o texto é longo o bastante para o Language ID do próprio
   /// bloco.
-  bool textoSuficiente(String texto) =>
-      _letra.allMatches(texto).length >= minimoDeLetras;
+  ///
+  /// Fase 4: um caractere CJK conta como [ContagemDeEscrita.pesoCjk] letras.
+  /// Sem o peso, um bloco chinês precisaria de 20 ideogramas (uma frase
+  /// longa) para usar o próprio idioma, e quase todo bloco de um cardápio
+  /// chinês cairia no idioma do frame inteiro.
+  bool textoSuficiente(String texto) {
+    final cjk = ContagemDeEscrita.de(texto).cjk;
+    final letras = _letra.allMatches(texto).length;
+    // O `\p{L}` já conta o CJK uma vez; o peso soma o resto.
+    return letras + cjk * (ContagemDeEscrita.pesoCjk - 1) >= minimoDeLetras;
+  }
 
   /// O código do idioma de origem, ou nulo quando não dá para decidir.
   ///

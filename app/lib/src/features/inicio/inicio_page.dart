@@ -19,13 +19,15 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 2 · Fase 3', style: tema.textTheme.titleMedium),
+          Text('App 2 · Fase 4', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
             'Tradução ao vivo: o app identifica o idioma de cada bloco e '
-            'desenha a tradução no lugar do texto original. Use o modo '
-            '"congelar" para ler com calma. Os modelos de tradução (cerca de '
-            '30 MB por idioma) são baixados quando você pedir.',
+            'desenha a tradução no lugar do texto original. Ele lê o alfabeto '
+            'latino, o chinês, o japonês e o coreano, e escolhe o modelo do '
+            'OCR sozinho. Use o modo "congelar" para ler com calma. Os '
+            'modelos de tradução (cerca de 30 MB por idioma) são baixados '
+            'quando você pedir.',
           ),
           const SizedBox(height: 16),
           Card(

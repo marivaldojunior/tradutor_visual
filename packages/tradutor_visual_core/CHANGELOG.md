@@ -1,3 +1,7 @@
+## 0.5.0
+
+- Fase 4 — multi-script (ADR 0004): enum `Escrita` (latina, chinesa, japonesa, coreana), `ContagemDeEscrita` pelas faixas do Unicode (o CJK pesa 3 letras) e `SeletorDeEscrita` (modo automático com sondagem e histerese, ou escrita fixa). `FrameDeTexto` ganha `escrita`, e `FonteDeFramesDeTexto` ganha `usarEscrita`. O `DecisorDeIdioma` dá peso ao CJK no `textoSuficiente`.
+
 ## 0.4.0
 
 - Fase 3 — tradução: `EstabilizadorDeBlocos` (associação entre frames por IoU e texto parecido, N frames para ficar estável e tolerância de ausência), `CacheLru` e `CacheDeTraducoes` (chave origem, destino e texto normalizado), `FilaDeTarefas` (limite de chamadas ao nativo e descarte dos blocos que sumiram), `DecisorDeIdioma` (limite de confiança, `und`, formas romanizadas, bloco ou frame) e `TradutorAoVivo`, que liga as partes. Interface `ServicoDeTraducao` com fake. `Retangulo` ganha `iou` e `interpolar`. `ControleDaCamera` ganha `capturarPreview` (modo "congelar").

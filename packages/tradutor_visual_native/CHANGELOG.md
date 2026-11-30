@@ -1,3 +1,7 @@
+## 0.4.0
+
+- Fase 4: reconhecedores chinês, japonês e coreano do ML Kit (modelos dentro do APK), criados sob demanda e guardados. `usarEscrita` no Pigeon escolhe o modelo, e cada `FrameDeTextoMsg` informa a `escrita` que leu o frame.
+
 ## 0.3.0
 
 - Fase 3: `TraducaoHostApi` assíncrona (Pigeon) com o ML Kit Language ID (`identifyPossibleLanguages`, todos os candidatos com a confiança) e o ML Kit Translation (traduzir, consultar e baixar os modelos do par com `DownloadConditions`). Cache LRU de `Translator` por par, com `close()` adiado enquanto há uma chamada em andamento. `capturarPreview` copia o `PreviewView` em JPEG para o modo "congelar".

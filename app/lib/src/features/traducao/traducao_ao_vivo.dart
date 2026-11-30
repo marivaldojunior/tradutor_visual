@@ -6,6 +6,7 @@ import 'package:tradutor_visual_core/tradutor_visual_core.dart';
 
 import '../../providers.dart';
 import 'idioma_de_destino.dart';
+import 'modo_de_escrita.dart';
 
 /// O que a tela do tradutor mostra.
 final class EstadoDaTraducaoAoVivo {
@@ -14,6 +15,8 @@ final class EstadoDaTraducaoAoVivo {
     this.congelado = false,
     this.imagemCongelada,
     this.permitirDadosMoveis = false,
+    this.escrita = Escrita.latina,
+    this.motivoDaEscrita = '',
   });
 
   /// O último frame, os blocos traduzidos e o estado dos modelos.
@@ -29,15 +32,25 @@ final class EstadoDaTraducaoAoVivo {
   /// O padrão é baixar os modelos só em Wi-Fi: cada um tem cerca de 30 MB.
   final bool permitirDadosMoveis;
 
+  /// A escrita do modelo do OCR na tela (Fase 4).
+  final Escrita escrita;
+
+  /// Por que o seletor escolheu a [escrita]. Aparece na depuração.
+  final String motivoDaEscrita;
+
   EstadoDaTraducaoAoVivo _com({
     QuadroTraduzido? quadro,
     bool? congelado,
     bool? permitirDadosMoveis,
+    Escrita? escrita,
+    String? motivoDaEscrita,
   }) => EstadoDaTraducaoAoVivo(
     quadro: quadro ?? this.quadro,
     congelado: congelado ?? this.congelado,
     imagemCongelada: imagemCongelada,
     permitirDadosMoveis: permitirDadosMoveis ?? this.permitirDadosMoveis,
+    escrita: escrita ?? this.escrita,
+    motivoDaEscrita: motivoDaEscrita ?? this.motivoDaEscrita,
   );
 
   EstadoDaTraducaoAoVivo _comImagem(Uint8List? imagem) =>
@@ -46,6 +59,8 @@ final class EstadoDaTraducaoAoVivo {
         congelado: congelado,
         imagemCongelada: imagem,
         permitirDadosMoveis: permitirDadosMoveis,
+        escrita: escrita,
+        motivoDaEscrita: motivoDaEscrita,
       );
 }
 
@@ -77,12 +92,45 @@ class TraducaoAoVivoNotifier extends Notifier<EstadoDaTraducaoAoVivo> {
     _tradutor = tradutor;
     _congelado = false;
 
+    // Fase 4: o seletor decide o modelo do OCR a cada frame. Ele fica no
+    // mesmo listener da tradução, e não num provider separado: os 2 precisam
+    // ver o frame na mesma ordem. Com 2 listeners, a tradução poderia
+    // receber um frame de sondagem antes de o seletor marcar o frame.
+    final seletor = SeletorDeEscrita(modo: ref.read(modoDeEscritaProvider));
+    // O Kotlin guarda a escrita entre as telas (como a lente). Ao abrir, o
+    // Dart manda a escrita de novo, para os 2 lados começarem iguais.
+    var pedida = seletor.pedida;
+    unawaited(fonte.usarEscrita(pedida));
+
+    void aplicar(DecisaoDeEscrita decisao) {
+      if (decisao.pedida != pedida) {
+        pedida = decisao.pedida;
+        unawaited(fonte.usarEscrita(pedida));
+      }
+      if (!ref.mounted) return;
+      if (decisao.atual != state.escrita ||
+          decisao.motivo != state.motivoDaEscrita) {
+        state = state._com(
+          escrita: decisao.atual,
+          motivoDaEscrita: decisao.motivo,
+        );
+      }
+    }
+
     final assinatura = fonte.frames.listen((frame) {
-      if (!_congelado) tradutor.processar(frame);
+      if (_congelado) return;
+      final decisao = seletor.processar(frame);
+      aplicar(decisao);
+      // O frame de sondagem e o frame atrasado de outro modelo não vão para
+      // a tradução: o texto deles não é o texto da escrita da tela.
+      if (decisao.usarFrame) tradutor.processar(frame);
     });
     ref
       ..listen(idiomaDeDestinoProvider, (_, destino) {
         tradutor.mudarDestino(destino);
+      })
+      ..listen(modoDeEscritaProvider, (_, modo) {
+        aplicar(seletor.mudarModo(modo));
       })
       ..onDispose(() {
         unawaited(assinatura.cancel());
@@ -91,7 +139,10 @@ class TraducaoAoVivoNotifier extends Notifier<EstadoDaTraducaoAoVivo> {
         if (_congelado) unawaited(fonte.retomar());
       });
 
-    return EstadoDaTraducaoAoVivo(quadro: tradutor.quadro);
+    return EstadoDaTraducaoAoVivo(
+      quadro: tradutor.quadro,
+      escrita: seletor.atual,
+    );
   }
 
   /// Para a análise e mantém o último quadro na tela.

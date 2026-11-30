@@ -23,6 +23,12 @@ final class FonteDeFramesNativa implements FonteDeFramesDeTexto {
     lente: msg.lenteFrontal ? LenteDaCamera.frontal : LenteDaCamera.traseira,
     larguraPreview: msg.larguraPreview?.toDouble(),
     alturaPreview: msg.alturaPreview?.toDouble(),
+    escrita: switch (msg.escrita) {
+      EscritaMsg.latina => Escrita.latina,
+      EscritaMsg.chinesa => Escrita.chinesa,
+      EscritaMsg.japonesa => Escrita.japonesa,
+      EscritaMsg.coreana => Escrita.coreana,
+    },
     blocos: [
       for (final bloco in msg.blocos)
         BlocoDeTexto(
@@ -42,4 +48,16 @@ final class FonteDeFramesNativa implements FonteDeFramesDeTexto {
 
   @override
   Future<void> retomar() => _plataforma.retomarAnalise();
+
+  @override
+  Future<void> usarEscrita(Escrita escrita) => _plataforma.usarEscrita(
+    // `switch` exaustivo, e não `EscritaMsg.values[escrita.index]`: a ordem
+    // dos 2 enums pode mudar sem aviso, e o compilador não avisaria.
+    switch (escrita) {
+      Escrita.latina => EscritaMsg.latina,
+      Escrita.chinesa => EscritaMsg.chinesa,
+      Escrita.japonesa => EscritaMsg.japonesa,
+      Escrita.coreana => EscritaMsg.coreana,
+    },
+  );
 }

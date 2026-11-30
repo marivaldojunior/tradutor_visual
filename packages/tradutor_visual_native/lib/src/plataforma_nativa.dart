@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'plataforma_api.g.dart' as pigeon;
 import 'plataforma_api.g.dart'
     show
+        EscritaMsg,
         FrameDeTextoMsg,
         ModoDeEscalaMsg,
         PlataformaHostApi,
@@ -39,6 +40,9 @@ class PlataformaNativa {
 
   Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) =>
       _api.usarModoDeEscala(modo);
+
+  /// O modelo do OCR para os próximos frames (Fase 4).
+  Future<void> usarEscrita(EscritaMsg escrita) => _api.usarEscrita(escrita);
 
   /// JPEG da imagem que o preview mostra agora, ou nulo sem imagem.
   Future<Uint8List?> capturarPreview() => _api.capturarPreview();

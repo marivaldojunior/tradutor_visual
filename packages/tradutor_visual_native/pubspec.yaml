@@ -1,6 +1,6 @@
 name: tradutor_visual_native
 description: Plugin Android do App 2 — recursos nativos em Kotlin, com ponte Pigeon.
-version: 0.3.0
+version: 0.4.0
 publish_to: none
 resolution: workspace
 

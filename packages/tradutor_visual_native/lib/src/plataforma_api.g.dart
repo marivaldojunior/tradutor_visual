@@ -103,6 +103,9 @@ enum StatusPermissaoMsg { concedida, negada, negadaPermanentemente }
 /// `scaleType` do `PreviewView`: `FILL_CENTER` ou `FIT_CENTER`.
 enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
 
+/// O modelo do OCR (Fase 4). Cada valor é um reconhecedor do ML Kit.
+enum EscritaMsg { latina, chinesa, japonesa, coreana }
+
 /// Retângulo em pixels da imagem analisada, já na orientação "em pé"
 /// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
@@ -222,6 +225,7 @@ class FrameDeTextoMsg {
     this.alturaPreview,
     required this.blocos,
     required this.timestampMs,
+    required this.escrita,
   });
 
   /// Tamanho do buffer como o sensor entrega (`ImageProxy.width/height`),
@@ -246,6 +250,10 @@ class FrameDeTextoMsg {
 
   int timestampMs;
 
+  /// O modelo que leu este frame. Durante uma sondagem, ele é diferente da
+  /// escrita da tela.
+  EscritaMsg escrita;
+
   List<Object?> _toList() {
     return <Object?>[
       larguraBruta,
@@ -256,6 +264,7 @@ class FrameDeTextoMsg {
       alturaPreview,
       blocos,
       timestampMs,
+      escrita,
     ];
   }
 
@@ -274,6 +283,7 @@ class FrameDeTextoMsg {
       alturaPreview: result[5] as int?,
       blocos: (result[6]! as List<Object?>).cast<BlocoDeTextoMsg>(),
       timestampMs: result[7]! as int,
+      escrita: result[8]! as EscritaMsg,
     );
   }
 
@@ -293,7 +303,8 @@ class FrameDeTextoMsg {
         _deepEquals(larguraPreview, other.larguraPreview) &&
         _deepEquals(alturaPreview, other.alturaPreview) &&
         _deepEquals(blocos, other.blocos) &&
-        _deepEquals(timestampMs, other.timestampMs);
+        _deepEquals(timestampMs, other.timestampMs) &&
+        _deepEquals(escrita, other.escrita);
   }
 
   @override
@@ -302,7 +313,7 @@ class FrameDeTextoMsg {
 
   @override
   String toString() {
-    return 'FrameDeTextoMsg(larguraBruta: $larguraBruta, alturaBruta: $alturaBruta, rotacaoGraus: $rotacaoGraus, lenteFrontal: $lenteFrontal, larguraPreview: $larguraPreview, alturaPreview: $alturaPreview, blocos: $blocos, timestampMs: $timestampMs)';
+    return 'FrameDeTextoMsg(larguraBruta: $larguraBruta, alturaBruta: $alturaBruta, rotacaoGraus: $rotacaoGraus, lenteFrontal: $lenteFrontal, larguraPreview: $larguraPreview, alturaPreview: $alturaPreview, blocos: $blocos, timestampMs: $timestampMs, escrita: $escrita)';
   }
 }
 
@@ -368,17 +379,20 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is ModoDeEscalaMsg) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is RetanguloMsg) {
+    } else if (value is EscritaMsg) {
       buffer.putUint8(131);
-      writeValue(buffer, value.encode());
-    } else if (value is BlocoDeTextoMsg) {
+      writeValue(buffer, value.index);
+    } else if (value is RetanguloMsg) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is FrameDeTextoMsg) {
+    } else if (value is BlocoDeTextoMsg) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is IdiomaIdentificadoMsg) {
+    } else if (value is FrameDeTextoMsg) {
       buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    } else if (value is IdiomaIdentificadoMsg) {
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -395,12 +409,15 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : ModoDeEscalaMsg.values[value];
       case 131:
-        return RetanguloMsg.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : EscritaMsg.values[value];
       case 132:
-        return BlocoDeTextoMsg.decode(readValue(buffer)!);
+        return RetanguloMsg.decode(readValue(buffer)!);
       case 133:
-        return FrameDeTextoMsg.decode(readValue(buffer)!);
+        return BlocoDeTextoMsg.decode(readValue(buffer)!);
       case 134:
+        return FrameDeTextoMsg.decode(readValue(buffer)!);
+      case 135:
         return IdiomaIdentificadoMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -537,6 +554,28 @@ class PlataformaHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[modo],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Escolhe o modelo do OCR para os próximos frames (Fase 4). O Kotlin cria
+  /// o reconhecedor na primeira vez e guarda para as próximas.
+  Future<void> usarEscrita(EscritaMsg escrita) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.usarEscrita$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[escrita],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 

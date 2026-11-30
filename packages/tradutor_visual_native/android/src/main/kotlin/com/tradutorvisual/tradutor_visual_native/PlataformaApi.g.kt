@@ -217,6 +217,20 @@ enum class ModoDeEscalaMsg(val raw: Int) {
   }
 }
 
+/** O modelo do OCR (Fase 4). Cada valor é um reconhecedor do ML Kit. */
+enum class EscritaMsg(val raw: Int) {
+  LATINA(0),
+  CHINESA(1),
+  JAPONESA(2),
+  COREANA(3);
+
+  companion object {
+    fun ofRaw(raw: Int): EscritaMsg? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * Retângulo em pixels da imagem analisada, já na orientação "em pé"
  * (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
@@ -336,7 +350,12 @@ data class FrameDeTextoMsg (
   val larguraPreview: Long? = null,
   val alturaPreview: Long? = null,
   val blocos: List<BlocoDeTextoMsg>,
-  val timestampMs: Long
+  val timestampMs: Long,
+  /**
+   * O modelo que leu este frame. Durante uma sondagem, ele é diferente da
+   * escrita da tela.
+   */
+  val escrita: EscritaMsg
 )
  {
   companion object {
@@ -349,7 +368,8 @@ data class FrameDeTextoMsg (
       val alturaPreview = pigeonVar_list[5] as Long?
       val blocos = pigeonVar_list[6] as List<BlocoDeTextoMsg>
       val timestampMs = pigeonVar_list[7] as Long
-      return FrameDeTextoMsg(larguraBruta, alturaBruta, rotacaoGraus, lenteFrontal, larguraPreview, alturaPreview, blocos, timestampMs)
+      val escrita = pigeonVar_list[8] as EscritaMsg
+      return FrameDeTextoMsg(larguraBruta, alturaBruta, rotacaoGraus, lenteFrontal, larguraPreview, alturaPreview, blocos, timestampMs, escrita)
     }
   }
   fun toList(): List<Any?> {
@@ -362,6 +382,7 @@ data class FrameDeTextoMsg (
       alturaPreview,
       blocos,
       timestampMs,
+      escrita,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -372,7 +393,7 @@ data class FrameDeTextoMsg (
       return true
     }
     val other = other as FrameDeTextoMsg
-    return PlataformaApiPigeonUtils.deepEquals(this.larguraBruta, other.larguraBruta) && PlataformaApiPigeonUtils.deepEquals(this.alturaBruta, other.alturaBruta) && PlataformaApiPigeonUtils.deepEquals(this.rotacaoGraus, other.rotacaoGraus) && PlataformaApiPigeonUtils.deepEquals(this.lenteFrontal, other.lenteFrontal) && PlataformaApiPigeonUtils.deepEquals(this.larguraPreview, other.larguraPreview) && PlataformaApiPigeonUtils.deepEquals(this.alturaPreview, other.alturaPreview) && PlataformaApiPigeonUtils.deepEquals(this.blocos, other.blocos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs)
+    return PlataformaApiPigeonUtils.deepEquals(this.larguraBruta, other.larguraBruta) && PlataformaApiPigeonUtils.deepEquals(this.alturaBruta, other.alturaBruta) && PlataformaApiPigeonUtils.deepEquals(this.rotacaoGraus, other.rotacaoGraus) && PlataformaApiPigeonUtils.deepEquals(this.lenteFrontal, other.lenteFrontal) && PlataformaApiPigeonUtils.deepEquals(this.larguraPreview, other.larguraPreview) && PlataformaApiPigeonUtils.deepEquals(this.alturaPreview, other.alturaPreview) && PlataformaApiPigeonUtils.deepEquals(this.blocos, other.blocos) && PlataformaApiPigeonUtils.deepEquals(this.timestampMs, other.timestampMs) && PlataformaApiPigeonUtils.deepEquals(this.escrita, other.escrita)
   }
 
   override fun hashCode(): Int {
@@ -385,10 +406,11 @@ data class FrameDeTextoMsg (
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.alturaPreview)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.blocos)
     result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.timestampMs)
+    result = 31 * result + PlataformaApiPigeonUtils.deepHash(this.escrita)
     return result
   }
   override fun toString(): String {
-    return "FrameDeTextoMsg(larguraBruta=$larguraBruta, alturaBruta=$alturaBruta, rotacaoGraus=$rotacaoGraus, lenteFrontal=$lenteFrontal, larguraPreview=$larguraPreview, alturaPreview=$alturaPreview, blocos=$blocos, timestampMs=$timestampMs)"
+    return "FrameDeTextoMsg(larguraBruta=$larguraBruta, alturaBruta=$alturaBruta, rotacaoGraus=$rotacaoGraus, lenteFrontal=$lenteFrontal, larguraPreview=$larguraPreview, alturaPreview=$alturaPreview, blocos=$blocos, timestampMs=$timestampMs, escrita=$escrita)"
   }
 }
 
@@ -452,21 +474,26 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         }
       }
       131.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          RetanguloMsg.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          EscritaMsg.ofRaw(it.toInt())
         }
       }
       132.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BlocoDeTextoMsg.fromList(it)
+          RetanguloMsg.fromList(it)
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          FrameDeTextoMsg.fromList(it)
+          BlocoDeTextoMsg.fromList(it)
         }
       }
       134.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          FrameDeTextoMsg.fromList(it)
+        }
+      }
+      135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           IdiomaIdentificadoMsg.fromList(it)
         }
@@ -484,20 +511,24 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.raw.toLong())
       }
-      is RetanguloMsg -> {
+      is EscritaMsg -> {
         stream.write(131)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is BlocoDeTextoMsg -> {
+      is RetanguloMsg -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is FrameDeTextoMsg -> {
+      is BlocoDeTextoMsg -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is IdiomaIdentificadoMsg -> {
+      is FrameDeTextoMsg -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is IdiomaIdentificadoMsg -> {
+        stream.write(135)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -523,6 +554,11 @@ interface PlataformaHostApi {
   fun usarLenteFrontal(frontal: Boolean)
   /** Muda o `scaleType` do preview atual e dos próximos. */
   fun usarModoDeEscala(modo: ModoDeEscalaMsg)
+  /**
+   * Escolhe o modelo do OCR para os próximos frames (Fase 4). O Kotlin cria
+   * o reconhecedor na primeira vez e guarda para as próximas.
+   */
+  fun usarEscrita(escrita: EscritaMsg)
   /**
    * Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
    * "congelar". É nulo quando o preview ainda não tem imagem.
@@ -629,6 +665,24 @@ interface PlataformaHostApi {
             val modoArg = args[0] as ModoDeEscalaMsg
             val wrapped: List<Any?> = try {
               api.usarModoDeEscala(modoArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlataformaApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.usarEscrita$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val escritaArg = args[0] as EscritaMsg
+            val wrapped: List<Any?> = try {
+              api.usarEscrita(escritaArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlataformaApiPigeonUtils.wrapError(exception)

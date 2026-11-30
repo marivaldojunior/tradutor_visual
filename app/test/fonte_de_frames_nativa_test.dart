@@ -8,6 +8,7 @@ void main() {
     int rotacao = 90,
     bool frontal = false,
     int? larguraPreview,
+    EscritaMsg escrita = EscritaMsg.latina,
   }) => FrameDeTextoMsg(
     larguraBruta: 1280,
     alturaBruta: 960,
@@ -22,6 +23,7 @@ void main() {
       ),
     ],
     timestampMs: 0,
+    escrita: escrita,
   );
 
   test('mantém o tamanho bruto e converte a rotação e a lente', () {
@@ -50,5 +52,19 @@ void main() {
       () => FonteDeFramesNativa.converter(msg(rotacao: 45)),
       throwsArgumentError,
     );
+  });
+
+  test('converte a escrita do modelo que leu o frame (Fase 4)', () {
+    for (final (msgEscrita, escrita) in [
+      (EscritaMsg.latina, Escrita.latina),
+      (EscritaMsg.chinesa, Escrita.chinesa),
+      (EscritaMsg.japonesa, Escrita.japonesa),
+      (EscritaMsg.coreana, Escrita.coreana),
+    ]) {
+      expect(
+        FonteDeFramesNativa.converter(msg(escrita: msgEscrita)).escrita,
+        escrita,
+      );
+    }
   });
 }

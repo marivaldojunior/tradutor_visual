@@ -2,9 +2,9 @@
 
 App 2 do plano de estudos de Flutter com visão computacional e IA. O usuário aponta a câmera para um cardápio ou uma placa, e o app desenha a tradução em cima do texto original. O ponto principal de estudo é a conversão de coordenadas entre a imagem analisada e a tela.
 
-**Fase atual:** Fase 3 — Tradução: o app identifica o idioma de cada bloco (ML Kit Language ID), traduz on-device (ML Kit Translation) e desenha a tradução no lugar do texto original. Os blocos são estabilizados entre frames para o texto não piscar, as traduções ficam num cache LRU, e o modo "congelar" para a imagem para a leitura com calma. Os modelos de idioma (cerca de 30 MB cada) só baixam quando o usuário toca em "Baixar", por padrão só no Wi-Fi (ADR 0003). As caixas ficam alinhadas em todas as rotações (ADR 0002).
+**Fase atual:** Fase 4 — Multi-script: o app lê o alfabeto latino, o chinês, o japonês e o coreano. O `SeletorDeEscrita` escolhe o modelo do OCR pelas faixas do Unicode do texto lido: quando o modelo latino lê pouco texto, ele sonda 1 frame com um modelo CJK, e troca se achar texto CJK (ADR 0004). O usuário também pode fixar a escrita. A tradução on-device continua no lugar do texto original, com estabilização, cache e o modo "congelar" (ADR 0003).
 
-**Próximo passo:** Fase 4 — Multi-script: escolha automática do reconhecedor (latino ou CJK) pelo idioma detectado.
+**Próximo passo:** Fase 5 — Modelos: tela para baixar e apagar modelos, com regra de Wi-Fi e espaço em disco.
 
 Módulos do `scanner-vc-ia-rfid` estudados neste app: `vision-ocr-*`, `ai-language`.
 
@@ -69,11 +69,27 @@ tradutor_visual/
 
 O release ainda assina com a chave de debug. Configure uma chave de release antes de publicar.
 
+## Escritas (Fase 4)
+
+| Escrita | Modelo do ML Kit | Como o seletor reconhece |
+| --- | --- | --- |
+| Latina | `text-recognition` | Letras latinas pesam mais que o CJK |
+| Chinesa | `text-recognition-chinese` | Só ideogramas (Han) |
+| Japonesa | `text-recognition-japanese` | Pelo menos 10% de kana no CJK |
+| Coreana | `text-recognition-korean` | Hangul é a maior parte do CJK |
+
+- Um caractere CJK pesa 3 letras latinas, na escolha da escrita e no `DecisorDeIdioma`.
+- O frame de sondagem e o frame atrasado de outro modelo não vão para a tradução.
+- Os modelos CJK vão dentro do APK: 2,78 MB a mais no `app-dev-debug.apk`.
+- O botão da barra mostra a escrita em uso (Aa, 中, あ, 한) e deixa fixar uma escrita.
+
+Veja as decisões no [ADR 0004](docs/adr/0004-multi-script-seletor-de-escrita.md).
+
 ## Roadmap
 
 - [x] **Fase 0 — Estrutura:** monorepo, flavors, CI e ponte mínima com o Kotlin.
 - [x] **Fase 1 — OCR ao vivo:** blocos de texto do OCR latino desenhados como retângulos sobre o preview.
 - [x] **Fase 2 — Coordenadas:** rotação, escala e crop corretos em retrato, paisagem e câmera frontal.
 - [x] **Fase 3 — Tradução:** identificação de idioma, tradução e texto traduzido no lugar do original.
-- [ ] **Fase 4 — Multi-script:** escolha automática do reconhecedor (latino ou CJK) pelo idioma detectado.
+- [x] **Fase 4 — Multi-script:** escolha automática do reconhecedor (latino ou CJK) pelo idioma detectado.
 - [ ] **Fase 5 — Modelos:** tela para baixar e apagar modelos, com regra de Wi-Fi e espaço em disco.

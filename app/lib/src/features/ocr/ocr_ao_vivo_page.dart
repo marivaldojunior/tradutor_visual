@@ -7,6 +7,7 @@ import 'package:tradutor_visual_native/tradutor_visual_native.dart';
 
 import '../../providers.dart';
 import '../traducao/idioma_de_destino.dart';
+import '../traducao/modo_de_escrita.dart';
 import '../traducao/pintor_de_traducoes.dart';
 import '../traducao/traducao_ao_vivo.dart';
 import 'configuracao_da_camera.dart';
@@ -62,6 +63,11 @@ class _OcrAoVivoPageState extends ConsumerState<OcrAoVivoPage> {
       appBar: AppBar(
         title: const Text('Tradutor ao vivo'),
         actions: [
+          _SeletorDeEscrita(
+            modo: ref.watch(modoDeEscritaProvider),
+            atual: estado.escrita,
+            aoEscolher: ref.read(modoDeEscritaProvider.notifier).escolher,
+          ),
           _SeletorDeIdioma(
             destino: destino,
             aoEscolher: ref.read(idiomaDeDestinoProvider.notifier).escolher,
@@ -146,6 +152,7 @@ class _OcrAoVivoPageState extends ConsumerState<OcrAoVivoPage> {
                 bottom: 24,
                 child: _PainelInferior(
                   estado: estado,
+                  mostrarMotivoDaEscrita: depurando,
                   aoCongelar: _congelar,
                   aoVoltar: traducao.voltarAoVivo,
                   aoBaixar: traducao.baixarModelos,
@@ -201,6 +208,45 @@ class _OcrAoVivoPageState extends ConsumerState<OcrAoVivoPage> {
   }
 }
 
+/// O modelo do OCR: automático ou uma escrita fixa (Fase 4).
+///
+/// O botão mostra a escrita **em uso**, e não só a escolha: no modo
+/// automático, o símbolo muda quando o seletor troca de modelo.
+class _SeletorDeEscrita extends StatelessWidget {
+  const _SeletorDeEscrita({
+    required this.modo,
+    required this.atual,
+    required this.aoEscolher,
+  });
+
+  final ModoDeEscrita modo;
+  final Escrita atual;
+  final ValueChanged<ModoDeEscrita> aoEscolher;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<ModoDeEscrita>(
+    tooltip: 'Escrita do texto: ${nomeDoModo(modo)}',
+    initialValue: modo,
+    onSelected: aoEscolher,
+    itemBuilder: (_) => [
+      for (final opcao in opcoesDeEscrita)
+        PopupMenuItem(value: opcao, child: Text(nomeDoModo(opcao))),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (modo is EscritaAutomatica)
+            const Icon(Icons.auto_awesome, size: 16),
+          const SizedBox(width: 2),
+          Text(simboloDaEscrita(atual)),
+        ],
+      ),
+    ),
+  );
+}
+
 class _SeletorDeIdioma extends StatelessWidget {
   const _SeletorDeIdioma({required this.destino, required this.aoEscolher});
 
@@ -234,6 +280,7 @@ class _SeletorDeIdioma extends StatelessWidget {
 class _PainelInferior extends StatelessWidget {
   const _PainelInferior({
     required this.estado,
+    required this.mostrarMotivoDaEscrita,
     required this.aoCongelar,
     required this.aoVoltar,
     required this.aoBaixar,
@@ -241,6 +288,9 @@ class _PainelInferior extends StatelessWidget {
   });
 
   final EstadoDaTraducaoAoVivo estado;
+
+  /// Na depuração, o painel mostra por que o seletor escolheu a escrita.
+  final bool mostrarMotivoDaEscrita;
   final VoidCallback aoCongelar;
   final VoidCallback aoVoltar;
   final VoidCallback aoBaixar;
@@ -270,7 +320,23 @@ class _PainelInferior extends StatelessWidget {
             ],
             Row(
               children: [
-                Expanded(child: Text(_resumo(estado), maxLines: 2)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_resumo(estado), maxLines: 2),
+                      Text(
+                        mostrarMotivoDaEscrita
+                            ? 'Escrita ${estado.escrita.nome}: '
+                                  '${estado.motivoDaEscrita}'
+                            : 'Escrita ${estado.escrita.nome}',
+                        style: tema.textTheme.bodySmall,
+                        maxLines: 2,
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 8),
                 if (estado.congelado)
                   FilledButton.icon(

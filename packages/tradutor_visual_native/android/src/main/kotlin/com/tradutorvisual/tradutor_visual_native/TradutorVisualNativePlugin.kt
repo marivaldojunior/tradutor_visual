@@ -101,6 +101,8 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
         }
     }
 
+    override fun usarEscrita(escrita: EscritaMsg) = analisador.usarEscrita(escrita)
+
     /**
      * O `getBitmap()` roda na main thread (ele lê a TextureView). O JPEG
      * roda em outra thread: comprimir uma imagem do tamanho da tela leva

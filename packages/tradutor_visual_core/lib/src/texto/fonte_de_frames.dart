@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../camera/controle_da_camera.dart';
 import '../coordenadas/rotacao_da_imagem.dart';
+import '../escrita/escrita.dart';
 import 'bloco_de_texto.dart';
 
 /// Resultado do OCR de um frame, com os fatos crus da câmera.
@@ -18,6 +19,7 @@ final class FrameDeTexto {
     this.lente = LenteDaCamera.traseira,
     this.larguraPreview,
     this.alturaPreview,
+    this.escrita = Escrita.latina,
   });
 
   /// Tamanho do buffer como o sensor entrega, sem rotação.
@@ -38,6 +40,11 @@ final class FrameDeTexto {
   /// Blocos com as caixas no referencial da imagem em pé.
   final List<BlocoDeTexto> blocos;
 
+  /// O modelo do OCR que leu este frame (Fase 4). O `SeletorDeEscrita` usa o
+  /// campo para separar os frames de sondagem e os frames atrasados de um
+  /// modelo antigo.
+  final Escrita escrita;
+
   /// Largura da imagem depois da rotação. É o referencial das caixas.
   double get larguraEmPe => rotacao.trocaLados ? alturaBruta : larguraBruta;
 
@@ -51,6 +58,10 @@ abstract interface class FonteDeFramesDeTexto {
   Future<void> pausar();
 
   Future<void> retomar();
+
+  /// Pede ao Kotlin o modelo do OCR desta escrita (Fase 4). Os frames
+  /// seguintes chegam com `FrameDeTexto.escrita` igual a [escrita].
+  Future<void> usarEscrita(Escrita escrita);
 }
 
 /// Implementação em memória para testes.
@@ -72,4 +83,11 @@ final class FonteDeFramesDeTextoFake implements FonteDeFramesDeTexto {
 
   @override
   Future<void> retomar() async => pausada = false;
+
+  /// As escritas pedidas, na ordem.
+  final escritasPedidas = <Escrita>[];
+
+  @override
+  Future<void> usarEscrita(Escrita escrita) async =>
+      escritasPedidas.add(escrita);
 }
