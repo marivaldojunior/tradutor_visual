@@ -1,3 +1,7 @@
+## 0.3.0
+
+- Fase 3: `TraducaoHostApi` assíncrona (Pigeon) com o ML Kit Language ID (`identifyPossibleLanguages`, todos os candidatos com a confiança) e o ML Kit Translation (traduzir, consultar e baixar os modelos do par com `DownloadConditions`). Cache LRU de `Translator` por par, com `close()` adiado enquanto há uma chamada em andamento. `capturarPreview` copia o `PreviewView` em JPEG para o modo "congelar".
+
 ## 0.2.0
 
 - Fase 1 (sem entrada própria): OCR latino ao vivo com CameraX e ML Kit.

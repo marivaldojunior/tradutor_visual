@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:tradutor_visual_core/tradutor_visual_core.dart';
 import 'package:tradutor_visual_native/tradutor_visual_native.dart';
 
@@ -18,4 +20,7 @@ final class ControleDaCameraNativo implements ControleDaCamera {
         ModoDeEscala.preencherCentro => ModoDeEscalaMsg.preencherCentro,
         ModoDeEscala.ajustarCentro => ModoDeEscalaMsg.ajustarCentro,
       });
+
+  @override
+  Future<Uint8List?> capturarPreview() => _plataforma.capturarPreview();
 }

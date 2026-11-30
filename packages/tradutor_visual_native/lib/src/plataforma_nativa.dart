@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'plataforma_api.g.dart' as pigeon;
 import 'plataforma_api.g.dart'
     show
@@ -37,4 +39,7 @@ class PlataformaNativa {
 
   Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) =>
       _api.usarModoDeEscala(modo);
+
+  /// JPEG da imagem que o preview mostra agora, ou nulo sem imagem.
+  Future<Uint8List?> capturarPreview() => _api.capturarPreview();
 }

@@ -5,6 +5,7 @@ import 'ambiente.dart';
 import 'infra/controle_da_camera_nativo.dart';
 import 'infra/fonte_de_frames_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
+import 'infra/servico_de_traducao_nativo.dart';
 
 /// Ambiente do build (flavor). Nos testes, troque com `overrideWithValue`.
 final ambienteProvider = Provider<Ambiente>((ref) => Ambiente.atual);
@@ -24,14 +25,20 @@ final fonteDeFramesProvider = Provider<FonteDeFramesDeTexto>(
   (ref) => FonteDeFramesNativa(),
 );
 
-/// Último frame analisado. O `StreamProvider` guarda só o valor mais recente:
-/// a tela desenha sempre o frame atual e descarta os antigos.
-final frameDeTextoProvider = StreamProvider<FrameDeTexto>(
-  (ref) => ref.watch(fonteDeFramesProvider).frames,
-);
-
 /// Comandos para a câmera nativa (lente e modo do preview). Nos testes, use o
 /// `ControleDaCameraFake`.
 final controleDaCameraProvider = Provider<ControleDaCamera>(
   (ref) => ControleDaCameraNativo(),
+);
+
+/// Language ID e tradução do ML Kit. Nos testes, use o
+/// `ServicoDeTraducaoFake`.
+final servicoDeTraducaoProvider = Provider<ServicoDeTraducao>(
+  (ref) => ServicoDeTraducaoNativo(),
+);
+
+/// Cache das traduções. Sem `autoDispose`: ele continua quando o usuário sai
+/// da tela e volta, e as traduções já feitas não chamam o nativo de novo.
+final cacheDeTraducoesProvider = Provider<CacheDeTraducoes>(
+  (ref) => CacheDeTraducoes(),
 );

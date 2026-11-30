@@ -1,16 +1,23 @@
 package com.tradutorvisual.tradutor_visual_native
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import androidx.camera.view.PreviewView
 import androidx.lifecycle.LifecycleOwner
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
- * Ponto de entrada do plugin. Liga as 3 partes da ponte:
+ * Ponto de entrada do plugin. Liga as 4 partes da ponte:
  *
  * - [PlataformaHostApi] (Pigeon): métodos que o Dart chama.
+ * - [TraducaoHostApi] (Pigeon): Language ID e tradução ([ServicoDeTraducaoMlKit]).
  * - [FramesStreamHandler] (Pigeon, EventChannel): resultado do OCR de cada frame.
  * - [CameraPreviewFactory] (PlatformView): o preview da câmera.
  */
@@ -20,6 +27,9 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
     private lateinit var analisador: AnalisadorDeTexto
     private lateinit var camera: CameraController
     private lateinit var fabricaDePreview: CameraPreviewFactory
+    private lateinit var traducao: ServicoDeTraducaoMlKit
+    private lateinit var executorDeCaptura: ExecutorService
+    private val main = Handler(Looper.getMainLooper())
     private val emissor = EmissorDeFrames()
     private val permissao = PermissaoCameraHandler()
     private var activityBinding: ActivityPluginBinding? = null
@@ -29,7 +39,10 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
         analisador = AnalisadorDeTexto(emissor::emitir)
         camera = CameraController(contexto, analisador, emissor::erro)
         fabricaDePreview = CameraPreviewFactory(camera)
+        traducao = ServicoDeTraducaoMlKit()
+        executorDeCaptura = Executors.newSingleThreadExecutor()
         PlataformaHostApi.setUp(binding.binaryMessenger, this)
+        TraducaoHostApi.setUp(binding.binaryMessenger, traducao)
         FramesStreamHandler.register(binding.binaryMessenger, emissor)
         binding.platformViewRegistry.registerViewFactory(
             CameraPreviewFactory.VIEW_TYPE,
@@ -39,8 +52,12 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         PlataformaHostApi.setUp(binding.binaryMessenger, null)
+        TraducaoHostApi.setUp(binding.binaryMessenger, null)
         camera.liberar()
         analisador.fechar()
+        // O Language ID e os Translator seguram modelos na memória nativa.
+        traducao.fechar()
+        executorDeCaptura.shutdown()
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -82,6 +99,28 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
             ModoDeEscalaMsg.PREENCHER_CENTRO -> PreviewView.ScaleType.FILL_CENTER
             ModoDeEscalaMsg.AJUSTAR_CENTRO -> PreviewView.ScaleType.FIT_CENTER
         }
+    }
+
+    /**
+     * O `getBitmap()` roda na main thread (ele lê a TextureView). O JPEG
+     * roda em outra thread: comprimir uma imagem do tamanho da tela leva
+     * dezenas de ms e travaria a UI.
+     */
+    override fun capturarPreview(callback: (Result<ByteArray?>) -> Unit) {
+        val imagem = fabricaDePreview.capturar() ?: return callback(Result.success(null))
+        executorDeCaptura.execute {
+            val bytes = ByteArrayOutputStream().use { saida ->
+                imagem.compress(Bitmap.CompressFormat.JPEG, QUALIDADE_JPEG, saida)
+                saida.toByteArray()
+            }
+            imagem.recycle()
+            main.post { callback(Result.success(bytes)) }
+        }
+    }
+
+    private companion object {
+        /** 85 é nítido para ler o texto e fica abaixo de 1 MB na tela cheia. */
+        const val QUALIDADE_JPEG = 85
     }
 }
 

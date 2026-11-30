@@ -81,6 +81,11 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Fase 3. O modelo do Language ID vem dentro do APK. Os modelos de
+    // tradução (cerca de 30 MB cada) não: o app baixa sob demanda.
+    // Mesmas versões do scanner-vc-ia-rfid (módulo ai-language).
+    implementation("com.google.mlkit:language-id:17.0.6")
+    implementation("com.google.mlkit:translate:17.0.3")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test")
 }

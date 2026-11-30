@@ -57,6 +57,42 @@ final class Retangulo {
       topo < outro.base &&
       outro.topo < base;
 
+  double get area => largura * altura;
+
+  /// Área em comum com [outro], ou 0 sem sobreposição.
+  double areaEmComum(Retangulo outro) {
+    final l = math.max(
+      0.0,
+      math.min(direita, outro.direita) - math.max(esquerda, outro.esquerda),
+    );
+    final a = math.max(
+      0.0,
+      math.min(base, outro.base) - math.max(topo, outro.topo),
+    );
+    return l * a;
+  }
+
+  /// IoU (*intersection over union*): a área em comum dividida pela área
+  /// total coberta pelos 2. Vale 1 para retângulos iguais e 0 sem
+  /// sobreposição.
+  ///
+  /// O IoU não depende da escala: 2 caixas que mudam de tamanho junto (o
+  /// usuário aproxima a câmera) mantêm o valor. Uma distância entre centros
+  /// em pixels precisaria de um limite diferente para cada distância.
+  double iou(Retangulo outro) {
+    final comum = areaEmComum(outro);
+    if (comum == 0) return 0;
+    return comum / (area + outro.area - comum);
+  }
+
+  /// Interpola entre este retângulo ([t] = 0) e [outro] ([t] = 1).
+  Retangulo interpolar(Retangulo outro, double t) => Retangulo(
+    esquerda + (outro.esquerda - esquerda) * t,
+    topo + (outro.topo - topo) * t,
+    largura + (outro.largura - largura) * t,
+    altura + (outro.altura - altura) * t,
+  );
+
   /// Escala o retângulo, por exemplo da resolução da imagem analisada para a
   /// resolução da tela. Para levar uma caixa da câmera até a tela, use o
   /// `ConversorDeCoordenadas`: ele também faz a rotação, o espelho e o crop.

@@ -1,6 +1,7 @@
 package com.tradutorvisual.tradutor_visual_native
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.view.View
 import androidx.camera.view.PreviewView
 import io.flutter.plugin.common.StandardMessageCodec
@@ -30,6 +31,17 @@ internal class CameraPreviewFactory(
             // O PreviewView recalcula a matriz do preview ao mudar o scaleType.
             vistaAtual?.previewView?.scaleType = valor
         }
+
+    /**
+     * A imagem que o preview mostra agora, para o modo "congelar". É nula
+     * sem preview na tela ou antes do primeiro frame. Chame na main thread.
+     *
+     * Por que copiar a imagem, e não só pausar a análise: o preview continua
+     * vivo. Se o usuário mexe o aparelho, a tradução congelada fica sobre
+     * outra cena. Desvincular o Preview também não serve: o `PreviewView`
+     * pode ficar preto, conforme o modo e o aparelho.
+     */
+    fun capturar(): Bitmap? = vistaAtual?.previewView?.bitmap
 
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView =
         CameraPreviewPlatformView(context, camera, scaleType) { vista ->

@@ -19,12 +19,13 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 2 · Fase 2', style: tema.textTheme.titleMedium),
+          Text('App 2 · Fase 3', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            'OCR ao vivo com as coordenadas certas em retrato, paisagem e na '
-            'câmera frontal. No flavor dev, o modo de depuração desenha a '
-            'grade e os cantos da imagem analisada.',
+            'Tradução ao vivo: o app identifica o idioma de cada bloco e '
+            'desenha a tradução no lugar do texto original. Use o modo '
+            '"congelar" para ler com calma. Os modelos de tradução (cerca de '
+            '30 MB por idioma) são baixados quando você pedir.',
           ),
           const SizedBox(height: 16),
           Card(
@@ -60,8 +61,8 @@ class InicioPage extends ConsumerWidget {
                     ),
                   )
                 : null,
-            icon: const Icon(Icons.document_scanner_outlined),
-            label: const Text('Abrir OCR ao vivo'),
+            icon: const Icon(Icons.translate),
+            label: const Text('Abrir o tradutor ao vivo'),
           ),
         ],
       ),

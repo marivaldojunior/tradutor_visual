@@ -306,6 +306,55 @@ class FrameDeTextoMsg {
   }
 }
 
+/// Um idioma provável de um texto, como o Language ID do ML Kit devolve.
+class IdiomaIdentificadoMsg {
+  IdiomaIdentificadoMsg({required this.codigo, required this.confianca});
+
+  /// Código BCP-47 (por exemplo, `en`, `ja-Latn`) ou `und`.
+  String codigo;
+
+  /// De 0 a 1.
+  double confianca;
+
+  List<Object?> _toList() {
+    return <Object?>[codigo, confianca];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static IdiomaIdentificadoMsg decode(Object result) {
+    result as List<Object?>;
+    return IdiomaIdentificadoMsg(
+      codigo: result[0]! as String,
+      confianca: result[1]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! IdiomaIdentificadoMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(codigo, other.codigo) &&
+        _deepEquals(confianca, other.confianca);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'IdiomaIdentificadoMsg(codigo: $codigo, confianca: $confianca)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -328,6 +377,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is FrameDeTextoMsg) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
+    } else if (value is IdiomaIdentificadoMsg) {
+      buffer.putUint8(134);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -348,6 +400,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return BlocoDeTextoMsg.decode(readValue(buffer)!);
       case 133:
         return FrameDeTextoMsg.decode(readValue(buffer)!);
+      case 134:
+        return IdiomaIdentificadoMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -491,6 +545,163 @@ class PlataformaHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  /// Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
+  /// "congelar". É nulo quando o preview ainda não tem imagem.
+  Future<Uint8List?> capturarPreview() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.capturarPreview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Uint8List?;
+  }
+}
+
+/// Language ID e tradução do ML Kit, no aparelho. Fase 3.
+///
+/// Os métodos são assíncronos: o ML Kit devolve uma `Task`, e o Pigeon
+/// responde ao Dart no listener dela.
+class TraducaoHostApi {
+  /// Constructor for [TraducaoHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  TraducaoHostApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Todos os idiomas prováveis do [texto], com a confiança, sem filtro. O
+  /// Dart aplica o limite de confiança.
+  Future<List<IdiomaIdentificadoMsg>> identificarIdiomas(String texto) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.identificarIdiomas$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[texto],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>)
+        .cast<IdiomaIdentificadoMsg>();
+  }
+
+  /// Códigos BCP-47 que o ML Kit Translation aceita.
+  Future<List<String>> idiomasDeTraducao() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.idiomasDeTraducao$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
+  /// `true` se o modelo de tradução do [idioma] está no aparelho.
+  Future<bool> modeloBaixado(String idioma) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.modeloBaixado$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[idioma],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Baixa os modelos do par, se faltarem. Sem [permitirDadosMoveis], o
+  /// download só acontece em Wi-Fi.
+  Future<void> baixarModelos(
+    String origem,
+    String destino,
+    bool permitirDadosMoveis,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.baixarModelos$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[origem, destino, permitirDadosMoveis],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Traduz o [texto]. Falha se um dos modelos do par não está no aparelho.
+  Future<String> traduzir(String texto, String origem, String destino) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.traduzir$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[texto, origem, destino],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
   }
 }
 

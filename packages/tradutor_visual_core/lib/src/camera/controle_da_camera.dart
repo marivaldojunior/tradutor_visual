@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../coordenadas/modo_de_escala.dart';
 
 /// Lente da câmera.
@@ -20,6 +22,10 @@ abstract interface class ControleDaCamera {
   /// Muda o modo do preview nativo. O overlay precisa usar o mesmo modo na
   /// conta das coordenadas.
   Future<void> usarModoDeEscala(ModoDeEscala modo);
+
+  /// A imagem que o preview mostra agora (JPEG), para o modo "congelar".
+  /// É nula quando o preview ainda não tem imagem.
+  Future<Uint8List?> capturarPreview();
 }
 
 /// Implementação em memória para testes: guarda os comandos recebidos.
@@ -27,9 +33,19 @@ final class ControleDaCameraFake implements ControleDaCamera {
   final lentes = <LenteDaCamera>[];
   final modos = <ModoDeEscala>[];
 
+  /// O que o [capturarPreview] devolve.
+  Uint8List? imagemDoPreview;
+  int capturas = 0;
+
   @override
   Future<void> usarLente(LenteDaCamera lente) async => lentes.add(lente);
 
   @override
   Future<void> usarModoDeEscala(ModoDeEscala modo) async => modos.add(modo);
+
+  @override
+  Future<Uint8List?> capturarPreview() async {
+    capturas++;
+    return imagemDoPreview;
+  }
 }

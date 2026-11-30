@@ -23,10 +23,13 @@ const _frameEmPe = FrameDeTexto(
 void main() {
   late FonteDeFramesDeTextoFake fonte;
   late ControleDaCameraFake controle;
+  late ServicoDeTraducaoFake servico;
 
   setUp(() {
     fonte = FonteDeFramesDeTextoFake();
     controle = ControleDaCameraFake();
+    // Sem idioma definido: estes testes da Fase 2 não traduzem nada.
+    servico = ServicoDeTraducaoFake();
   });
 
   tearDown(() => fonte.fechar());
@@ -40,6 +43,7 @@ void main() {
         overrides: [
           fonteDeFramesProvider.overrideWithValue(fonte),
           controleDaCameraProvider.overrideWithValue(controle),
+          servicoDeTraducaoProvider.overrideWithValue(servico),
           ambienteProvider.overrideWithValue(ambiente),
         ],
         child: const MaterialApp(
@@ -49,14 +53,14 @@ void main() {
     );
   }
 
-  testWidgets('mostra os blocos do último frame', (tester) async {
+  testWidgets('mostra quantos blocos o último frame tem', (tester) async {
     await abrir(tester);
     expect(find.text('Aponte a câmera para um texto.'), findsOneWidget);
 
     fonte.emitir(_frameEmPe);
     await tester.pump();
 
-    expect(find.text('2 blocos: MENU · Café 5,00'), findsOneWidget);
+    expect(find.text('2 blocos · 0 traduzidos para português'), findsOneWidget);
   });
 
   testWidgets('ao abrir, manda a lente e o modo atuais para o nativo', (
@@ -166,20 +170,6 @@ void main() {
   });
 
   group('pintores', () {
-    test('PintorDeBlocos só redesenha com outro frame ou outro modo', () {
-      const frame = FrameDeTexto(larguraBruta: 1, alturaBruta: 1, blocos: []);
-      final pintor = PintorDeBlocos(frame: frame);
-
-      expect(pintor.shouldRepaint(PintorDeBlocos(frame: frame)), isFalse);
-      expect(pintor.shouldRepaint(PintorDeBlocos(frame: null)), isTrue);
-      expect(
-        pintor.shouldRepaint(
-          PintorDeBlocos(frame: frame, modo: ModoDeEscala.ajustarCentro),
-        ),
-        isTrue,
-      );
-    });
-
     test('PintorDeDepuracao só redesenha com outro frame ou outro modo', () {
       final pintor = PintorDeDepuracao(
         frame: _frameEmPe,

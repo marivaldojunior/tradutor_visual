@@ -95,6 +95,50 @@ abstract class PlataformaHostApi {
 
   /// Muda o `scaleType` do preview atual e dos próximos.
   void usarModoDeEscala(ModoDeEscalaMsg modo);
+
+  /// Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
+  /// "congelar". É nulo quando o preview ainda não tem imagem.
+  @async
+  Uint8List? capturarPreview();
+}
+
+/// Um idioma provável de um texto, como o Language ID do ML Kit devolve.
+class IdiomaIdentificadoMsg {
+  IdiomaIdentificadoMsg({required this.codigo, required this.confianca});
+
+  /// Código BCP-47 (por exemplo, `en`, `ja-Latn`) ou `und`.
+  String codigo;
+
+  /// De 0 a 1.
+  double confianca;
+}
+
+/// Language ID e tradução do ML Kit, no aparelho. Fase 3.
+///
+/// Os métodos são assíncronos: o ML Kit devolve uma `Task`, e o Pigeon
+/// responde ao Dart no listener dela.
+@HostApi()
+abstract class TraducaoHostApi {
+  /// Todos os idiomas prováveis do [texto], com a confiança, sem filtro. O
+  /// Dart aplica o limite de confiança.
+  @async
+  List<IdiomaIdentificadoMsg> identificarIdiomas(String texto);
+
+  /// Códigos BCP-47 que o ML Kit Translation aceita.
+  List<String> idiomasDeTraducao();
+
+  /// `true` se o modelo de tradução do [idioma] está no aparelho.
+  @async
+  bool modeloBaixado(String idioma);
+
+  /// Baixa os modelos do par, se faltarem. Sem [permitirDadosMoveis], o
+  /// download só acontece em Wi-Fi.
+  @async
+  void baixarModelos(String origem, String destino, bool permitirDadosMoveis);
+
+  /// Traduz o [texto]. Falha se um dos modelos do par não está no aparelho.
+  @async
+  String traduzir(String texto, String origem, String destino);
 }
 
 /// Resultado do OCR de cada frame analisado, do Kotlin para o Dart.
