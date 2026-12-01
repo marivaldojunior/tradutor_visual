@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradutor_visual_core/tradutor_visual_core.dart';
 
 import '../../providers.dart';
+import '../modelos/modelos_page.dart';
 import '../ocr/ocr_ao_vivo_page.dart';
 
 /// Tela inicial: pede a permissão de câmera e abre o OCR ao vivo.
@@ -19,7 +20,7 @@ class InicioPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('App 2 · Fase 4', style: tema.textTheme.titleMedium),
+          Text('App 2 · Fase 5', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
             'Tradução ao vivo: o app identifica o idioma de cada bloco e '
@@ -65,6 +66,16 @@ class InicioPage extends ConsumerWidget {
                 : null,
             icon: const Icon(Icons.translate),
             label: const Text('Abrir o tradutor ao vivo'),
+          ),
+          const SizedBox(height: 8),
+          // A tela de modelos abre sem a câmera: ela só lê o ML Kit, a rede
+          // e o espaço.
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ModelosPage()),
+            ),
+            icon: const Icon(Icons.download_for_offline_outlined),
+            label: const Text('Modelos de tradução'),
           ),
         ],
       ),

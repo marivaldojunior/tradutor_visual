@@ -25,4 +25,16 @@ class TraducaoNativa {
 
   Future<String> traduzir(String texto, String origem, String destino) =>
       _api.traduzir(texto, origem, destino);
+
+  /// Fase 5: os modelos que estão no aparelho.
+  Future<List<String>> modelosBaixados() => _api.modelosBaixados();
+
+  /// Fase 5: baixa o modelo de 1 idioma.
+  Future<void> baixarModelo(
+    String idioma, {
+    required bool permitirDadosMoveis,
+  }) => _api.baixarModelo(idioma, permitirDadosMoveis);
+
+  /// Fase 5: apaga o modelo de 1 idioma.
+  Future<void> apagarModelo(String idioma) => _api.apagarModelo(idioma);
 }

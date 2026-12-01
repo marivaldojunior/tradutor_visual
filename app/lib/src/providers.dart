@@ -5,6 +5,7 @@ import 'ambiente.dart';
 import 'infra/controle_da_camera_nativo.dart';
 import 'infra/fonte_de_frames_nativa.dart';
 import 'infra/fonte_permissao_camera_nativa.dart';
+import 'infra/informacoes_do_aparelho_nativo.dart';
 import 'infra/servico_de_traducao_nativo.dart';
 
 /// Ambiente do build (flavor). Nos testes, troque com `overrideWithValue`.
@@ -41,4 +42,9 @@ final servicoDeTraducaoProvider = Provider<ServicoDeTraducao>(
 /// da tela e volta, e as traduções já feitas não chamam o nativo de novo.
 final cacheDeTraducoesProvider = Provider<CacheDeTraducoes>(
   (ref) => CacheDeTraducoes(),
+);
+
+/// Fase 5: a rede e o espaço livre do aparelho.
+final informacoesDoAparelhoProvider = Provider<InformacoesDoAparelho>(
+  (ref) => InformacoesDoAparelhoNativo(),
 );

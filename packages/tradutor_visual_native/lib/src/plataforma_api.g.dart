@@ -106,6 +106,9 @@ enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
 /// O modelo do OCR (Fase 4). Cada valor é um reconhecedor do ML Kit.
 enum EscritaMsg { latina, chinesa, japonesa, coreana }
 
+/// O transporte da rede ativa (Fase 5). O Dart decide se pode baixar.
+enum TipoDeRedeMsg { wifi, dadosMoveis, outra, nenhuma }
+
 /// Retângulo em pixels da imagem analisada, já na orientação "em pé"
 /// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
@@ -382,17 +385,20 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is EscritaMsg) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is RetanguloMsg) {
+    } else if (value is TipoDeRedeMsg) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    } else if (value is BlocoDeTextoMsg) {
+      writeValue(buffer, value.index);
+    } else if (value is RetanguloMsg) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is FrameDeTextoMsg) {
+    } else if (value is BlocoDeTextoMsg) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is IdiomaIdentificadoMsg) {
+    } else if (value is FrameDeTextoMsg) {
       buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is IdiomaIdentificadoMsg) {
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -412,12 +418,15 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : EscritaMsg.values[value];
       case 132:
-        return RetanguloMsg.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : TipoDeRedeMsg.values[value];
       case 133:
-        return BlocoDeTextoMsg.decode(readValue(buffer)!);
+        return RetanguloMsg.decode(readValue(buffer)!);
       case 134:
-        return FrameDeTextoMsg.decode(readValue(buffer)!);
+        return BlocoDeTextoMsg.decode(readValue(buffer)!);
       case 135:
+        return FrameDeTextoMsg.decode(readValue(buffer)!);
+      case 136:
         return IdiomaIdentificadoMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -586,6 +595,46 @@ class PlataformaHostApi {
     );
   }
 
+  /// O transporte da rede ativa agora (Fase 5), pelo `ConnectivityManager`.
+  Future<TipoDeRedeMsg> redeAtual() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.redeAtual$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TipoDeRedeMsg;
+  }
+
+  /// Os bytes livres na partição dos dados do app (Fase 5), pelo `StatFs`.
+  Future<int> espacoLivreEmBytes() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.espacoLivreEmBytes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
   /// Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
   /// "congelar". É nulo quando o preview ainda não tem imagem.
   Future<Uint8List?> capturarPreview() async {
@@ -711,6 +760,69 @@ class TraducaoHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[origem, destino, permitirDadosMoveis],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Fase 5: os códigos dos modelos de tradução que estão no aparelho.
+  Future<List<String>> modelosBaixados() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.modelosBaixados$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
+  /// Fase 5: baixa o modelo de 1 idioma.
+  Future<void> baixarModelo(String idioma, bool permitirDadosMoveis) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.baixarModelo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[idioma, permitirDadosMoveis],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Fase 5: apaga o modelo de 1 idioma. O Kotlin fecha antes os tradutores
+  /// abertos que usam o idioma.
+  Future<void> apagarModelo(String idioma) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.apagarModelo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[idioma],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 

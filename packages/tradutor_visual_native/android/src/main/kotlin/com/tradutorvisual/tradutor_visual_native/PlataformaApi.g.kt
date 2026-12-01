@@ -231,6 +231,20 @@ enum class EscritaMsg(val raw: Int) {
   }
 }
 
+/** O transporte da rede ativa (Fase 5). O Dart decide se pode baixar. */
+enum class TipoDeRedeMsg(val raw: Int) {
+  WIFI(0),
+  DADOS_MOVEIS(1),
+  OUTRA(2),
+  NENHUMA(3);
+
+  companion object {
+    fun ofRaw(raw: Int): TipoDeRedeMsg? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * Retângulo em pixels da imagem analisada, já na orientação "em pé"
  * (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
@@ -479,21 +493,26 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         }
       }
       132.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          RetanguloMsg.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          TipoDeRedeMsg.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BlocoDeTextoMsg.fromList(it)
+          RetanguloMsg.fromList(it)
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          FrameDeTextoMsg.fromList(it)
+          BlocoDeTextoMsg.fromList(it)
         }
       }
       135.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          FrameDeTextoMsg.fromList(it)
+        }
+      }
+      136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           IdiomaIdentificadoMsg.fromList(it)
         }
@@ -515,20 +534,24 @@ private open class PlataformaApiPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is RetanguloMsg -> {
+      is TipoDeRedeMsg -> {
         stream.write(132)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is BlocoDeTextoMsg -> {
+      is RetanguloMsg -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is FrameDeTextoMsg -> {
+      is BlocoDeTextoMsg -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is IdiomaIdentificadoMsg -> {
+      is FrameDeTextoMsg -> {
         stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is IdiomaIdentificadoMsg -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -559,6 +582,10 @@ interface PlataformaHostApi {
    * o reconhecedor na primeira vez e guarda para as próximas.
    */
   fun usarEscrita(escrita: EscritaMsg)
+  /** O transporte da rede ativa agora (Fase 5), pelo `ConnectivityManager`. */
+  fun redeAtual(): TipoDeRedeMsg
+  /** Os bytes livres na partição dos dados do app (Fase 5), pelo `StatFs`. */
+  fun espacoLivreEmBytes(): Long
   /**
    * Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
    * "congelar". É nulo quando o preview ainda não tem imagem.
@@ -694,6 +721,36 @@ interface PlataformaHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.redeAtual$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.redeAtual())
+            } catch (exception: Throwable) {
+              PlataformaApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.espacoLivreEmBytes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.espacoLivreEmBytes())
+            } catch (exception: Throwable) {
+              PlataformaApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.PlataformaHostApi.capturarPreview$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
@@ -737,6 +794,15 @@ interface TraducaoHostApi {
    * download só acontece em Wi-Fi.
    */
   fun baixarModelos(origem: String, destino: String, permitirDadosMoveis: Boolean, callback: (Result<Unit>) -> Unit)
+  /** Fase 5: os códigos dos modelos de tradução que estão no aparelho. */
+  fun modelosBaixados(callback: (Result<List<String>>) -> Unit)
+  /** Fase 5: baixa o modelo de 1 idioma. */
+  fun baixarModelo(idioma: String, permitirDadosMoveis: Boolean, callback: (Result<Unit>) -> Unit)
+  /**
+   * Fase 5: apaga o modelo de 1 idioma. O Kotlin fecha antes os tradutores
+   * abertos que usam o idioma.
+   */
+  fun apagarModelo(idioma: String, callback: (Result<Unit>) -> Unit)
   /** Traduz o [texto]. Falha se um dos modelos do par não está no aparelho. */
   fun traduzir(texto: String, origem: String, destino: String, callback: (Result<String>) -> Unit)
 
@@ -813,6 +879,63 @@ interface TraducaoHostApi {
             val destinoArg = args[1] as String
             val permitirDadosMoveisArg = args[2] as Boolean
             api.baixarModelos(origemArg, destinoArg, permitirDadosMoveisArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlataformaApiPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(PlataformaApiPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.modelosBaixados$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.modelosBaixados{ result: Result<List<String>> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlataformaApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlataformaApiPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.baixarModelo$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idiomaArg = args[0] as String
+            val permitirDadosMoveisArg = args[1] as Boolean
+            api.baixarModelo(idiomaArg, permitirDadosMoveisArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlataformaApiPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(PlataformaApiPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.tradutor_visual_native.TraducaoHostApi.apagarModelo$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idiomaArg = args[0] as String
+            api.apagarModelo(idiomaArg) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(PlataformaApiPigeonUtils.wrapError(error))

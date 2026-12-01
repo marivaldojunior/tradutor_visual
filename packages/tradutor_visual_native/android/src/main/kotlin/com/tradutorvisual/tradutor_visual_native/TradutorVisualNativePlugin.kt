@@ -1,6 +1,9 @@
 package com.tradutorvisual.tradutor_visual_native
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.StatFs
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -102,6 +105,33 @@ class TradutorVisualNativePlugin : FlutterPlugin, ActivityAware, PlataformaHostA
     }
 
     override fun usarEscrita(escrita: EscritaMsg) = analisador.usarEscrita(escrita)
+
+    /**
+     * Fase 5: o transporte da rede ativa. O Kotlin só informa o fato; a regra
+     * de baixar (Wi-Fi, dados móveis, espaço) fica no Dart (`RegraDeModelos`).
+     *
+     * Usa `NetworkCapabilities`, e não o `activeNetworkInfo.type`, que está
+     * obsoleto desde o Android 10 (API 29). Sem rede ativa, as capacidades
+     * vêm nulas.
+     */
+    override fun redeAtual(): TipoDeRedeMsg {
+        val conectividade = contexto.getSystemService(ConnectivityManager::class.java)
+        val capacidades = conectividade?.getNetworkCapabilities(conectividade.activeNetwork)
+            ?: return TipoDeRedeMsg.NENHUMA
+        return when {
+            capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> TipoDeRedeMsg.WIFI
+            capacidades.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                TipoDeRedeMsg.DADOS_MOVEIS
+            else -> TipoDeRedeMsg.OUTRA
+        }
+    }
+
+    /**
+     * Fase 5: os bytes livres na partição dos dados do app, onde o ML Kit
+     * guarda os modelos. `availableBytes` (e não `freeBytes`) desconta o
+     * espaço que o Android reserva para o sistema.
+     */
+    override fun espacoLivreEmBytes(): Long = StatFs(contexto.filesDir.path).availableBytes
 
     /**
      * O `getBitmap()` roda na main thread (ele lê a TextureView). O JPEG

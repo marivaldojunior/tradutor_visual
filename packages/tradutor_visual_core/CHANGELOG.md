@@ -1,3 +1,7 @@
+## 0.6.0
+
+- Fase 5 — modelos (ADR 0005): `RegraDeModelos` (`podeBaixar` com a rede e o espaço, e `podeApagar` com o inglês embutido e o aviso do destino), `EstadoDoAparelho`, `InformacoesDoAparelho` com fake, `listarModelos` e `formatarBytes`. `ServicoDeTraducao` ganha `modelosBaixados`, `baixarModelo` e `apagarModelo`.
+
 ## 0.5.0
 
 - Fase 4 — multi-script (ADR 0004): enum `Escrita` (latina, chinesa, japonesa, coreana), `ContagemDeEscrita` pelas faixas do Unicode (o CJK pesa 3 letras) e `SeletorDeEscrita` (modo automático com sondagem e histerese, ou escrita fixa). `FrameDeTexto` ganha `escrita`, e `FonteDeFramesDeTexto` ganha `usarEscrita`. O `DecisorDeIdioma` dá peso ao CJK no `textoSuficiente`.

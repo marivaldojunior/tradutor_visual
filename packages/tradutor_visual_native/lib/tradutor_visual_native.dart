@@ -11,6 +11,7 @@ export 'src/plataforma_api.g.dart'
         IdiomaIdentificadoMsg,
         ModoDeEscalaMsg,
         RetanguloMsg,
-        StatusPermissaoMsg;
+        StatusPermissaoMsg,
+        TipoDeRedeMsg;
 export 'src/plataforma_nativa.dart';
 export 'src/traducao_nativa.dart';

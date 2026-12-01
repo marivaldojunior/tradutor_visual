@@ -80,6 +80,7 @@ sealed class ModoDeEscrita {
   const ModoDeEscrita();
 }
 
+/// O seletor escolhe a escrita pelo texto, com sondagem e histerese.
 final class EscritaAutomatica extends ModoDeEscrita {
   const EscritaAutomatica();
 
@@ -90,6 +91,8 @@ final class EscritaAutomatica extends ModoDeEscrita {
   int get hashCode => 0;
 }
 
+/// O usuário fixou a escrita. Sem sondagem: útil quando o modo automático
+/// erra, por exemplo num texto curto demais para a contagem do Unicode.
 final class EscritaFixa extends ModoDeEscrita {
   const EscritaFixa(this.escrita);
 

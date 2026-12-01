@@ -1,3 +1,7 @@
+## 0.5.0
+
+- Fase 5: `redeAtual` (`NetworkCapabilities`) e `espacoLivreEmBytes` (`StatFs`) no `PlataformaHostApi`; `modelosBaixados`, `baixarModelo` e `apagarModelo` (`RemoteModelManager`) no `TraducaoHostApi`. Apagar libera antes os `Translator` do cache que usam o idioma. Permissão `ACCESS_NETWORK_STATE`.
+
 ## 0.4.0
 
 - Fase 4: reconhecedores chinês, japonês e coreano do ML Kit (modelos dentro do APK), criados sob demanda e guardados. `usarEscrita` no Pigeon escolhe o modelo, e cada `FrameDeTextoMsg` informa a `escrita` que leu o frame.

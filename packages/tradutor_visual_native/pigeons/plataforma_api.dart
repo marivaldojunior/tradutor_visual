@@ -23,6 +23,9 @@ enum ModoDeEscalaMsg { preencherCentro, ajustarCentro }
 /// O modelo do OCR (Fase 4). Cada valor é um reconhecedor do ML Kit.
 enum EscritaMsg { latina, chinesa, japonesa, coreana }
 
+/// O transporte da rede ativa (Fase 5). O Dart decide se pode baixar.
+enum TipoDeRedeMsg { wifi, dadosMoveis, outra, nenhuma }
+
 /// Retângulo em pixels da imagem analisada, já na orientação "em pé"
 /// (o ML Kit devolve as caixas depois de aplicar a rotação do frame).
 class RetanguloMsg {
@@ -108,6 +111,12 @@ abstract class PlataformaHostApi {
   /// o reconhecedor na primeira vez e guarda para as próximas.
   void usarEscrita(EscritaMsg escrita);
 
+  /// O transporte da rede ativa agora (Fase 5), pelo `ConnectivityManager`.
+  TipoDeRedeMsg redeAtual();
+
+  /// Os bytes livres na partição dos dados do app (Fase 5), pelo `StatFs`.
+  int espacoLivreEmBytes();
+
   /// Copia a imagem que o `PreviewView` mostra agora, em JPEG, para o modo
   /// "congelar". É nulo quando o preview ainda não tem imagem.
   @async
@@ -147,6 +156,19 @@ abstract class TraducaoHostApi {
   /// download só acontece em Wi-Fi.
   @async
   void baixarModelos(String origem, String destino, bool permitirDadosMoveis);
+
+  /// Fase 5: os códigos dos modelos de tradução que estão no aparelho.
+  @async
+  List<String> modelosBaixados();
+
+  /// Fase 5: baixa o modelo de 1 idioma.
+  @async
+  void baixarModelo(String idioma, bool permitirDadosMoveis);
+
+  /// Fase 5: apaga o modelo de 1 idioma. O Kotlin fecha antes os tradutores
+  /// abertos que usam o idioma.
+  @async
+  void apagarModelo(String idioma);
 
   /// Traduz o [texto]. Falha se um dos modelos do par não está no aparelho.
   @async

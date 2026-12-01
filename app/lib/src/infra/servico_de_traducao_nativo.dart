@@ -43,4 +43,17 @@ final class ServicoDeTraducaoNativo implements ServicoDeTraducao {
     required String origem,
     required String destino,
   }) => _nativa.traduzir(texto, origem, destino);
+
+  @override
+  Future<Set<String>> modelosBaixados() async =>
+      (await _nativa.modelosBaixados()).toSet();
+
+  @override
+  Future<void> baixarModelo(
+    String idioma, {
+    required bool permitirDadosMoveis,
+  }) => _nativa.baixarModelo(idioma, permitirDadosMoveis: permitirDadosMoveis);
+
+  @override
+  Future<void> apagarModelo(String idioma) => _nativa.apagarModelo(idioma);
 }

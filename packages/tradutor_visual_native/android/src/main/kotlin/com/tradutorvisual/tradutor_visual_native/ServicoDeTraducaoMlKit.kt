@@ -129,6 +129,53 @@ internal class ServicoDeTraducaoMlKit : TraducaoHostApi {
     }
 
     /** Fecha o Language ID e todos os tradutores. Chame uma vez, no fim. */
+    override fun modelosBaixados(callback: (Result<List<String>>) -> Unit) {
+        gerenciador.getDownloadedModels(TranslateRemoteModel::class.java)
+            .responder(callback, "modelos") { modelos -> modelos.map { it.language } }
+    }
+
+    /**
+     * Fase 5: baixa o modelo de 1 idioma pelo `RemoteModelManager`, sem criar
+     * um `Translator`. O [baixarModelos] da Fase 3 baixa um par pelo
+     * `Translator`, porque a tradução ao vivo já tem o par; a tela de
+     * modelos trata 1 idioma de cada vez.
+     */
+    override fun baixarModelo(
+        idioma: String,
+        permitirDadosMoveis: Boolean,
+        callback: (Result<Unit>) -> Unit,
+    ) {
+        val modelo = modeloDe(idioma) ?: return callback(naoSuportado(idioma))
+        val condicoes = DownloadConditions.Builder()
+            .apply { if (!permitirDadosMoveis) requireWifi() }
+            .build()
+        gerenciador.download(modelo, condicoes).responder(callback, "download") { }
+    }
+
+    /**
+     * Fase 5: apaga o modelo de 1 idioma.
+     *
+     * Armadilha: um `Translator` aberto guarda o modelo carregado. Antes de
+     * apagar, o serviço libera os tradutores do cache que usam o idioma. Um
+     * tradutor com uma chamada em andamento fecha quando a chamada termina
+     * ([EntradaDeTradutor.liberar]). Sem isso, a próxima tradução usaria um
+     * tradutor que aponta para um modelo apagado.
+     */
+    override fun apagarModelo(idioma: String, callback: (Result<Unit>) -> Unit) {
+        val modelo = modeloDe(idioma) ?: return callback(naoSuportado(idioma))
+        val codigo = modelo.language
+        val usam = tradutores.keys.filter { it.origem == codigo || it.destino == codigo }
+        usam.forEach { par -> tradutores.remove(par)?.liberar() }
+        gerenciador.deleteDownloadedModel(modelo).responder(callback, "apagar") { }
+    }
+
+    private fun modeloDe(idioma: String): TranslateRemoteModel? =
+        TranslateLanguage.fromLanguageTag(idioma)?.let { TranslateRemoteModel.Builder(it).build() }
+
+    private fun <T> naoSuportado(idioma: String): Result<T> = Result.failure(
+        FlutterError("idioma-nao-suportado", "Idioma não suportado: $idioma"),
+    )
+
     fun fechar() {
         identificador.close()
         tradutores.values.forEach { it.liberar() }

@@ -4,6 +4,7 @@ import 'plataforma_api.g.dart' as pigeon;
 import 'plataforma_api.g.dart'
     show
         EscritaMsg,
+        TipoDeRedeMsg,
         FrameDeTextoMsg,
         ModoDeEscalaMsg,
         PlataformaHostApi,
@@ -40,6 +41,12 @@ class PlataformaNativa {
 
   Future<void> usarModoDeEscala(ModoDeEscalaMsg modo) =>
       _api.usarModoDeEscala(modo);
+
+  /// Fase 5: o transporte da rede ativa.
+  Future<TipoDeRedeMsg> redeAtual() => _api.redeAtual();
+
+  /// Fase 5: os bytes livres na partição dos dados do app.
+  Future<int> espacoLivreEmBytes() => _api.espacoLivreEmBytes();
 
   /// O modelo do OCR para os próximos frames (Fase 4).
   Future<void> usarEscrita(EscritaMsg escrita) => _api.usarEscrita(escrita);

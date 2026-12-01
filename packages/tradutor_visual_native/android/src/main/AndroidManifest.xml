@@ -2,6 +2,11 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Fase 5: ler o tipo da rede (Wi-Fi ou dados móveis) antes de baixar um
+         modelo. É uma permissão "normal": o Android concede na instalação,
+         sem perguntar ao usuário. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- required=false: o app instala em aparelhos sem câmera. -->
     <uses-feature
         android:name="android.hardware.camera"

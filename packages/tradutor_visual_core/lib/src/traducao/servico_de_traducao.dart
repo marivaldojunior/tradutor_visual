@@ -54,6 +54,16 @@ abstract interface class ServicoDeTraducao {
     required String origem,
     required String destino,
   });
+
+  /// Fase 5: os códigos dos modelos de tradução que estão no aparelho.
+  Future<Set<String>> modelosBaixados();
+
+  /// Fase 5: baixa o modelo de 1 idioma. Sem [permitirDadosMoveis], o ML Kit
+  /// só baixa em Wi-Fi. A tela confere a `RegraDeModelos` antes.
+  Future<void> baixarModelo(String idioma, {required bool permitirDadosMoveis});
+
+  /// Fase 5: apaga o modelo de 1 idioma do aparelho.
+  Future<void> apagarModelo(String idioma);
 }
 
 /// Um pedido de download que o [ServicoDeTraducaoFake] recebeu.
@@ -125,6 +135,36 @@ final class ServicoDeTraducaoFake implements ServicoDeTraducao {
 
   @override
   Future<bool> modeloBaixado(String idioma) async => baixados.contains(idioma);
+
+  /// Os idiomas apagados pela tela de modelos, na ordem.
+  final apagados = <String>[];
+
+  @override
+  Future<Set<String>> modelosBaixados() async => {...baixados};
+
+  @override
+  Future<void> baixarModelo(
+    String idioma, {
+    required bool permitirDadosMoveis,
+  }) async {
+    downloads.add((
+      origem: idioma,
+      destino: idioma,
+      permitirDadosMoveis: permitirDadosMoveis,
+    ));
+    final erro = erroNoDownload;
+    if (erro != null) {
+      erroNoDownload = null;
+      throw erro;
+    }
+    baixados.add(idioma);
+  }
+
+  @override
+  Future<void> apagarModelo(String idioma) async {
+    apagados.add(idioma);
+    baixados.remove(idioma);
+  }
 
   @override
   Future<void> baixarModelos(
